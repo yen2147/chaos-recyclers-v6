@@ -1,0 +1,6 @@
+.godot/
+/builds/*
+!/builds/.gitkeep
+*.tmp
+.DS_Store
+/tests/results/*.png
