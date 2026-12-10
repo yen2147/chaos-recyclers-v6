@@ -226,7 +226,7 @@ func _build_menu() -> Control:
 	margin.add_child(v)
 	v.add_child(UI.label("CHAOS RECYCLERS", 56, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UI.label("亂鬥回收站 · V6 核心玩法驗證版（三原型比較）", 24, Color(0.85, 0.8, 0.95), HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UI.label("同一個戰場、同樣的三波敵人。選一個原型開始（鍵盤 1 / 2 / 3）。", 18, Color(0.7, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("同一個戰場、同樣的四波敵人。選一個原型開始（鍵盤 1 / 2 / 3）。", 18, Color(0.7, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 18)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
