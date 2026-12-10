@@ -3,7 +3,7 @@
 > 「把怪物當成武器，把戰場當成遊樂場。」
 > 本版**不是完整遊戲**。目的只有一個：在相同條件下比較三種戰鬥循環，找出哪一種讓玩家想一直玩。
 
-**線上試玩（Web 版，桌機瀏覽器）：https://yen2147.github.io/chaos-recyclers-v6/**　（Web 版中文目前顯示為方框，見 KNOWN_ISSUES #1）
+**線上試玩（Web 版，桌機瀏覽器）：https://yen2147.github.io/chaos-recyclers-v6/**
 
 - 引擎：Godot **4.7.2 stable**（Compatibility 渲染器，兼顧 PC / 手機 / Web）
 - 平台：PC 可玩（macOS 已實測；Windows 已匯出未實測）；Web 測試版可玩（中文字型問題見 KNOWN_ISSUES）；Android / iOS 只有觸控架構，**尚未匯出、尚未真機測試**
