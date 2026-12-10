@@ -7,6 +7,7 @@ const SessionScript = preload("res://scripts/core/session.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
 const TouchScript = preload("res://scripts/ui/touch_controls.gd")
 const UI = preload("res://scripts/ui/ui_kit.gd")
+const TutorialScript = preload("res://scripts/core/tutorial.gd")
 
 const PROTO_INFO := {
 	"A": {"name": "磁暴拾荒者", "en": "MAGNET SCAVENGER", "tag": "把敵人和油桶抓起來當武器",
@@ -21,6 +22,7 @@ const PROTO_INFO := {
 }
 
 var session: Node = null
+var tutorial: Node = null
 var hud: Control = null
 var touch: Control = null
 var ui_root: Control
@@ -68,6 +70,8 @@ func _clear_session() -> void:
 	if session != null and is_instance_valid(session):
 		session.queue_free()
 	session = null
+	tutorial = null
+	GameInput.demo_lock = false
 	if hud != null and is_instance_valid(hud):
 		hud.queue_free()
 	hud = null
@@ -81,14 +85,33 @@ func _clear_session() -> void:
 
 
 func start_session(proto: String) -> void:
+	# First time a prototype is picked: the 新手教學 (demo + try) comes first.
+	if not skip_brief and not _briefed.get(proto, false):
+		_briefed[proto] = true
+		start_tutorial(proto)
+		return
+	_open_session(proto, false)
+
+
+## 新手教學: same arena and character, no waves / hazard; tutorial.gd drives it.
+func start_tutorial(proto: String) -> void:
+	_briefed[proto] = true
+	_open_session(proto, true)
+
+
+func _open_session(proto: String, tutorial_mode: bool) -> void:
 	_clear_session()
 	_clear_screen()
 	last_proto = proto
-	_run_index += 1
+	if not tutorial_mode:
+		_run_index += 1
 	if OS.has_feature("web") and Settings.is_touch_device() and DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:
 		_go_fullscreen()
 	session = SessionScript.new()
 	session.proto_id = proto
+	if tutorial_mode:
+		session.options = {"waves": false, "props": true, "hazard": false}
+		session.tutorial_step = 99      # tutorial.gd owns all hints
 	session.finished.connect(_on_finished)
 	add_child(session)
 	hud = HudScript.new()
@@ -99,9 +122,16 @@ func start_session(proto: String) -> void:
 		touch.session = session
 		ui_root.add_child(touch)
 	state = "play"
-	if not skip_brief and not _briefed.get(proto, false):
-		_briefed[proto] = true
-		_show_brief(false)
+	if tutorial_mode:
+		tutorial = TutorialScript.new()
+		tutorial.session = session
+		tutorial.touch = touch
+		tutorial.done.connect(_on_tutorial_done.bind(proto))
+		session.add_child(tutorial)
+
+
+func _on_tutorial_done(_skipped: bool, proto: String) -> void:
+	_open_session.call_deferred(proto, false)
 
 
 func show_menu() -> void:
@@ -272,7 +302,7 @@ func _build_menu() -> Control:
 	if not OS.has_feature("web"):
 		row.add_child(UI.button("離開", func(): get_tree().quit(), 20, 120))
 	if not compact:
-		v.add_child(UI.label("通用操作：WASD 移動 · 滑鼠瞄準 · 左鍵 攻擊 · 空白鍵 閃避 · Esc 暫停 · R 立即重來（開戰前會先說明怎麼玩）", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
+		v.add_child(UI.label("通用操作：WASD 移動 · 滑鼠瞄準 · 左鍵 攻擊 · 空白鍵 閃避 · Esc 暫停 · R 立即重來（第一次選角色會先看新手教學示範）", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
 	if not OS.has_feature("web"):
 		v.add_child(UI.label("每場結果會存成紀錄檔：%s" % ProjectSettings.globalize_path("user://playtest_logs"), 14, Color(0.55, 0.52, 0.65), HORIZONTAL_ALIGNMENT_CENTER, true))
 	return root
@@ -302,8 +332,11 @@ func _proto_card(id: String, idx: int) -> Control:
 	var b := UI.button("開始" if touch_mode else "開始  [%d]" % idx, start_session.bind(id), 26 if touch_mode else 22)
 	if touch_mode:
 		b.custom_minimum_size.y = 64
+	var tb := UI.button("新手教學（示範）", start_tutorial.bind(id), 18)
+	tb.add_theme_stylebox_override("normal", UI.sb(Color(0.13, 0.11, 0.19), 10, 2, col.darkened(0.2)))
 	b.add_theme_stylebox_override("normal", UI.sb(col.darkened(0.45), 10, 2, col))
 	v.add_child(b)
+	v.add_child(tb)
 	return p
 
 

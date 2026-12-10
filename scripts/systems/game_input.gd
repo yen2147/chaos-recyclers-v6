@@ -12,6 +12,7 @@ var cam_yaw := deg_to_rad(45.0)
 var camera: Camera3D = null
 var mouse_aim_active := false
 var mouse_gameplay := true         # disabled while the touch overlay is active
+var demo_lock := false             # 新手教學示範中: only virtual (demo) input counts
 
 
 func reset() -> void:
@@ -26,6 +27,8 @@ func _now() -> int:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if demo_lock:
+		return
 	if e is InputEventMouseMotion and mouse_gameplay:
 		mouse_aim_active = true
 	elif e is InputEventJoypadMotion and absf(e.axis_value) > 0.4 and (e.axis == JOY_AXIS_RIGHT_X or e.axis == JOY_AXIS_RIGHT_Y):
@@ -64,11 +67,11 @@ func take(a: String, window_ms := 150) -> bool:
 
 
 func held(a: String) -> bool:
-	return bool(_virtual_held.get(a, false)) or Input.is_action_pressed(a)
+	return bool(_virtual_held.get(a, false)) or (not demo_lock and Input.is_action_pressed(a))
 
 
 func move_vector() -> Vector2:
-	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var v := Vector2.ZERO if demo_lock else Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if virtual_move.length() > v.length():
 		v = virtual_move
 	return v.limit_length(1.0)
@@ -102,6 +105,10 @@ func aim_world(from: Vector3, fallback: Vector3) -> Vector3:
 		var va := virtual_aim
 		va.y = 0
 		return va.normalized()
+	if demo_lock:
+		var fb := fallback
+		fb.y = 0
+		return fb.normalized() if fb.length() > 0.01 else Vector3(0, 0, -1)
 	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	if stick.length() > 0.4:
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))

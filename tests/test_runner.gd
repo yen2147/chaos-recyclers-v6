@@ -32,7 +32,7 @@ func _ready() -> void:
 		"test_bomb_kick", "test_phantom_step_and_mark", "test_chain_barrels", "test_no_infinite_chain",
 		"test_hazard", "test_bomber_explodes", "test_ranged_projectile", "test_heavy_slam",
 		"test_heavy_staggered_by_throw", "test_wave_progression", "test_restart_reset",
-		"test_brief_card", "test_lose_flow", "test_win_flow", "test_touch_overlay",
+		"test_brief_card", "test_tutorial_demos", "test_lose_flow", "test_win_flow", "test_touch_overlay",
 	]
 	for t in tests:
 		_current = t
@@ -468,16 +468,14 @@ func test_brief_card() -> void:
 	await frames(2)
 	main.start_session("A")
 	await frames(3)
-	check("first run of a prototype shows how-to-play", main.state == "brief" and get_tree().paused, main.state)
-	var ev := InputEventKey.new()
-	ev.keycode = KEY_SPACE
-	ev.pressed = true
-	main._input(ev)
-	await frames(3)
-	check("any key closes it and starts play", main.state == "play" and not get_tree().paused, main.state)
+	check("first pick of a prototype opens the 新手教學", main.tutorial != null and main.state == "play", main.state)
+	check("tutorial session has no waves", main.session.options.get("waves") == false)
+	main.tutorial.skip()
+	await frames(4)
+	check("skip → real fight with waves", main.tutorial == null and main.session.options.get("waves", true) == true)
 	main.start_session("A")
 	await frames(3)
-	check("restart of same prototype skips the card", main.state == "play", main.state)
+	check("restart of same prototype goes straight to the fight", main.tutorial == null and main.state == "play", main.state)
 	main._pause()
 	main._show_brief(true)
 	await frames(2)
@@ -487,14 +485,40 @@ func test_brief_card() -> void:
 	click.position = Vector2(640, 360)
 	Input.parse_input_event(click)   # through the real viewport: the panel must not swallow it
 	await frames(3)
-	var tap := InputEventScreenTouch.new()
-	tap.pressed = false
-	Input.parse_input_event(tap)
-	await frames(2)
 	check("pause → 怎麼玩 → click on the card → back to pause", main.state == "pause" and get_tree().paused, main.state)
 	main.queue_free()
 	get_tree().paused = false
 	await frames(2)
+
+
+## The demo of every step must reach the step's goal by itself (otherwise the
+## player would be shown a move that does not work), for all three prototypes.
+func test_tutorial_demos() -> void:
+	for proto in ["A", "B", "C"]:
+		var main = MainScene.instantiate()
+		add_child(main)
+		await frames(2)
+		main.start_tutorial(proto)
+		var tut = main.tutorial
+		tut.auto_practice = true
+		var n_steps: int = tut.steps.size()
+		var ok_map: Dictionary = tut.demo_ok
+		var titles := []
+		for st in tut.steps:
+			titles.append(st["title"])
+		var guard := 0
+		while main.tutorial != null and guard < 60 * 120:
+			guard += 1
+			await frames(1)
+		var bad := []
+		for k in n_steps:
+			if not ok_map.get(k, false):
+				bad.append(titles[k])
+		check("%s: every tutorial demo performs its move (%d steps)" % [proto, n_steps], bad.is_empty(), str(bad))
+		check("%s: tutorial ends in the real fight" % proto, main.tutorial == null and main.session != null and main.session.options.get("waves", true) == true, "guard=%d" % guard)
+		check("%s: input unlocked after tutorial" % proto, not GameInput.demo_lock)
+		main.queue_free()
+		await frames(2)
 
 
 func test_lose_flow() -> void:

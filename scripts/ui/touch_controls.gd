@@ -11,6 +11,8 @@ var _joy_pos := Vector2.ZERO
 var _btn_touch := {}      # touch index -> action
 var buttons: Array = []   # [{action, label, center, radius}]
 var _mouse_as_touch := false
+var highlight := ""       # 新手教學: action whose button gets a pulsing yellow ring
+var _pulse := {}          # action -> seconds left of a "pressed by the demo" flash
 const MOUSE_ID := 999
 
 
@@ -70,8 +72,13 @@ func _input(e: InputEvent) -> void:
 		_drag(MOUSE_ID, e.position)
 
 
+func pulse(action: String) -> void:
+	_pulse[action] = 0.25
+	queue_redraw()
+
+
 func _touch(id: int, pos: Vector2, pressed: bool) -> void:
-	if get_tree().paused:
+	if get_tree().paused or (pressed and GameInput.demo_lock):
 		return
 	if pressed:
 		for b in buttons:
@@ -106,6 +113,10 @@ func _drag(id: int, pos: Vector2) -> void:
 
 
 func _process(_d: float) -> void:
+	for k in _pulse.keys():
+		_pulse[k] -= _d
+		if _pulse[k] <= 0.0:
+			_pulse.erase(k)
 	# refresh labels (A's grab/throw label changes)
 	if session != null and session.player != null and buttons.size() > 1:
 		var st: Array = session.player.ability_status()
@@ -129,7 +140,7 @@ func _draw() -> void:
 		var vr := get_viewport_rect().size
 		draw_string(font, Vector2(40, vr.y - 40), "← 左半邊拖曳移動", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.35))
 	for b in buttons:
-		var held := _btn_touch.values().has(b["action"])
+		var held: bool = _btn_touch.values().has(b["action"]) or _pulse.has(b["action"])
 		var ready: bool = float(b.get("ratio", 1.0)) >= 0.999
 		var col := Color(1, 1, 1, 0.38 if held else 0.2)
 		if not ready:
@@ -138,6 +149,9 @@ func _draw() -> void:
 		draw_arc(b["center"], b["radius"], 0, TAU, 48, Color(1, 1, 1, 0.6), 3)
 		if not ready:
 			draw_arc(b["center"], b["radius"] - 4, -PI / 2, -PI / 2 + TAU * float(b.get("ratio", 1.0)), 48, Color(1.0, 0.8, 0.3, 0.9), 6)
+		if b["action"] == highlight:
+			var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+			draw_arc(b["center"], b["radius"] + 6 + 6 * k, 0, TAU, 48, Color(1.0, 0.85, 0.2, 0.6 + 0.4 * k), 5)
 		var fs := int(b["radius"] * (0.42 if b["action"] == "attack" else 0.5))
 		var tw := font.get_string_size(b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(font, b["center"] + Vector2(-tw * 0.5, fs * 0.35), b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95))

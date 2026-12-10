@@ -62,7 +62,7 @@ godot --path . -- --proto=B
 ## 5. 執行測試
 
 ```bash
-tools/run_tests.sh unit        # 自動化測試（約 30 秒，100 項檢查）
+tools/run_tests.sh unit        # 自動化測試（約 30 秒，110 項檢查）
 tools/run_tests.sh soak 6      # AI 輔助壓力測試：機器人每個原型玩 6 局（約 3–4 分鐘）
 tools/run_tests.sh all 6       # 兩者
 ```

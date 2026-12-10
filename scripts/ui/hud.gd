@@ -150,6 +150,12 @@ func _process(delta: float) -> void:
 	_hp_label.text = "%d / %d" % [int(ceil(p.hp)), int(p.max_hp)]
 	var fill: StyleBoxFlat = _hp_bar.get_theme_stylebox("fill")
 	fill.bg_color = Color(0.35, 0.95, 0.45) if p.hp > 35 else Color(1.0, 0.35, 0.3)
+	var tutorial_mode: bool = not session.options.get("waves", true)
+	_wave_label.visible = not tutorial_mode      # the tutorial panel owns the top of the screen
+	_time_label.visible = not tutorial_mode
+	_hp_bar.visible = not tutorial_mode           # HP is refilled in the tutorial anyway
+	_hp_label.visible = not tutorial_mode
+	_name_label.visible = not tutorial_mode
 	if session.wave_i >= 0:
 		_wave_label.text = "第 %d / %d 波  ·  敵人 %d" % [session.wave_i + 1, session.WAVES.size(), session.enemies_alive()]
 	else:
