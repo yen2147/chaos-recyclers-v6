@@ -10,11 +10,14 @@ const UI = preload("res://scripts/ui/ui_kit.gd")
 
 const PROTO_INFO := {
 	"A": {"name": "磁暴拾荒者", "en": "MAGNET SCAVENGER", "tag": "把敵人和油桶抓起來當武器",
-		"controls": "右鍵/E 抓取 → 左鍵 投擲 · Q 砸地\n不能抓重裝兵（但丟東西能讓它失衡）"},
+		"controls": "右鍵/E 抓取 → 左鍵 投擲 · Q 砸地\n不能抓重裝兵（但丟東西能讓它失衡）",
+		"touch": "「抓取」抓起敵人或油桶 → 再按「投擲」\n「砸地」往腳邊砸"},
 	"B": {"name": "爆破狂人", "en": "DEMOLITIONIST", "tag": "先佈置炸彈，再親手引爆",
-		"controls": "右鍵/E 丟炸彈（3 顆）· Q 全部引爆\nF 黏著炸彈 · 攻擊可以踢自己的炸彈"},
+		"controls": "右鍵/E 丟炸彈（3 顆）· Q 全部引爆\nF 黏著炸彈 · 攻擊可以踢自己的炸彈",
+		"touch": "「炸彈」放炸彈（3 顆）→「引爆」\n「黏著彈」黏在敵人身上"},
 	"C": {"name": "幻影刺客", "en": "PHANTOM ASSASSIN", "tag": "高速走位、穿越、連擊",
-		"controls": "右鍵/E 幻影步：穿越敵人並留下印記\n攻擊印記爆發 · 抓準時機閃避＝完美閃避"},
+		"controls": "右鍵/E 幻影步：穿越敵人並留下印記\n攻擊印記爆發 · 抓準時機閃避＝完美閃避",
+		"touch": "「幻影步」穿過敵人留下印記\n打印記爆發 · 抓準時機「閃避」"},
 }
 
 var session: Node = null
@@ -42,6 +45,8 @@ func _ready() -> void:
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.theme = UI.make_theme()
 	layer.add_child(ui_root)
+	Settings.apply_ui_scale(get_tree())
+	_build_rotate_overlay()
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--proto="):
@@ -80,6 +85,8 @@ func start_session(proto: String) -> void:
 	_clear_screen()
 	last_proto = proto
 	_run_index += 1
+	if OS.has_feature("web") and Settings.is_touch_device() and DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:
+		_go_fullscreen()
 	session = SessionScript.new()
 	session.proto_id = proto
 	session.finished.connect(_on_finished)
@@ -107,13 +114,6 @@ func show_menu() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if state == "brief":
-		var go: bool = (e is InputEventKey and e.pressed and not e.echo) \
-			or (e is InputEventMouseButton and e.pressed) \
-			or (e is InputEventScreenTouch and e.pressed) \
-			or (e is InputEventJoypadButton and e.pressed)
-		if go:
-			_close_brief()
-			get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("pause"):
 		if state == "play":
@@ -234,15 +234,18 @@ func _build_menu() -> Control:
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 36)
+		margin.add_theme_constant_override("margin_" + side, 16 if Settings.touch_active() else 36)
 	scroll.add_child(margin)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_child(v)
-	v.add_child(UI.label("CHAOS RECYCLERS", 56, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UI.label("亂鬥回收站 · V6 核心玩法驗證版（三原型比較）", 24, Color(0.85, 0.8, 0.95), HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UI.label("同一個戰場、同樣的四波敵人。選一個原型開始" + ("。" if Settings.touch_active() else "（鍵盤 1 / 2 / 3）。"), 18, Color(0.7, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
+	var compact := Settings.touch_active()   # phones: everything on one landscape screen
+	v.add_child(UI.label("CHAOS RECYCLERS", 36 if compact else 56, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
+	if not compact:
+		v.add_child(UI.label("亂鬥回收站 · V6 核心玩法驗證版（三原型比較）", 24, Color(0.85, 0.8, 0.95), HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UI.label("同一個戰場、同樣的四波敵人。選一個原型開始（鍵盤 1 / 2 / 3）。", 18, Color(0.7, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
+	var touch_mode := compact
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 18)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -255,19 +258,20 @@ func _build_menu() -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	v.add_child(row)
-	row.add_child(UI.label("測試者代號：", 18))
-	var le := LineEdit.new()
-	le.placeholder_text = "例如 T01（可留空）"
-	le.text = tester_id
-	le.custom_minimum_size = Vector2(220, 44)
-	le.text_changed.connect(func(t): tester_id = t)
-	row.add_child(le)
+	if not touch_mode:   # phones get no on-screen keyboard in the web build
+		row.add_child(UI.label("測試者代號：", 18))
+		var le := LineEdit.new()
+		le.placeholder_text = "例如 T01（可留空）"
+		le.text = tester_id
+		le.custom_minimum_size = Vector2(220, 44)
+		le.text_changed.connect(func(t): tester_id = t)
+		row.add_child(le)
+	elif OS.has_feature("web"):
+		row.add_child(UI.button("全螢幕", _go_fullscreen, 22, 160))
 	row.add_child(UI.button("設定", _open_settings, 20, 120))
 	if not OS.has_feature("web"):
 		row.add_child(UI.button("離開", func(): get_tree().quit(), 20, 120))
-	if Settings.touch_active():
-		v.add_child(UI.label("點「開始」進入；開戰前會先說明怎麼玩。左下搖桿移動，右下按鈕攻擊／閃避／技能。", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
-	else:
+	if not compact:
 		v.add_child(UI.label("通用操作：WASD 移動 · 滑鼠瞄準 · 左鍵 攻擊 · 空白鍵 閃避 · Esc 暫停 · R 立即重來（開戰前會先說明怎麼玩）", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
 	if not OS.has_feature("web"):
 		v.add_child(UI.label("每場結果會存成紀錄檔：%s" % ProjectSettings.globalize_path("user://playtest_logs"), 14, Color(0.55, 0.52, 0.65), HORIZONTAL_ALIGNMENT_CENTER, true))
@@ -278,19 +282,26 @@ func _proto_card(id: String, idx: int) -> Control:
 	var info: Dictionary = PROTO_INFO[id]
 	var col: Color = UI.PROTO_COLORS[id]
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(340, 330)
+	var touch_mode := Settings.touch_active()
+	p.custom_minimum_size = Vector2(340, 0) if touch_mode else Vector2(340, 330)
 	p.add_theme_stylebox_override("panel", UI.sb(Color(0.17, 0.14, 0.24), 16, 3, col))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
-	v.add_child(UI.label("原型 %s" % id, 18, col))
-	v.add_child(UI.label(info["name"], 34, Color.WHITE))
-	v.add_child(UI.label(info["en"], 16, col.lightened(0.2)))
+	if touch_mode:
+		v.add_child(UI.label("%s · %s" % [id, info["name"]], 28, Color.WHITE))
+	else:
+		v.add_child(UI.label("原型 %s" % id, 18, col))
+		v.add_child(UI.label(info["name"], 34, Color.WHITE))
+	if not touch_mode:
+		v.add_child(UI.label(info["en"], 16, col.lightened(0.2)))
 	v.add_child(UI.label("「%s」" % info["tag"], 20, Color(1, 0.92, 0.7), HORIZONTAL_ALIGNMENT_LEFT, true))
-	var c := UI.label(info["controls"], 16, Color(0.8, 0.78, 0.9), HORIZONTAL_ALIGNMENT_LEFT, true)
+	var c := UI.label(info["touch"] if touch_mode else info["controls"], 18 if touch_mode else 16, Color(0.8, 0.78, 0.9), HORIZONTAL_ALIGNMENT_LEFT, true)
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(c)
-	var b := UI.button("開始  [%d]" % idx, start_session.bind(id), 22)
+	var b := UI.button("開始" if touch_mode else "開始  [%d]" % idx, start_session.bind(id), 26 if touch_mode else 22)
+	if touch_mode:
+		b.custom_minimum_size.y = 64
 	b.add_theme_stylebox_override("normal", UI.sb(col.darkened(0.45), 10, 2, col))
 	v.add_child(b)
 	return p
@@ -407,6 +418,7 @@ func _close_settings() -> void:
 	if s:
 		s.queue_free()
 	Settings.save_settings()
+	Settings.apply_ui_scale(get_tree())
 	state = _settings_prev
 	if screen != null and is_instance_valid(screen):
 		screen.visible = true
@@ -451,6 +463,17 @@ func _start_rebind(a: String) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	# The how-to-play card closes on any key / click / tap. Handled here, before
+	# the GUI, because the card's own panel would otherwise swallow clicks.
+	if state == "brief":
+		var go: bool = (e is InputEventKey and e.pressed and not e.echo) \
+			or (e is InputEventMouseButton and e.pressed) \
+			or (e is InputEventScreenTouch and e.pressed) \
+			or (e is InputEventJoypadButton and e.pressed)
+		if go:
+			_close_brief()
+			get_viewport().set_input_as_handled()
+		return
 	if _rebind_action == "":
 		return
 	if (e is InputEventKey and e.pressed and not e.echo) or (e is InputEventMouseButton and e.pressed and e.button_index != MOUSE_BUTTON_LEFT):
@@ -599,6 +622,7 @@ func _build_brief() -> Control:
 var _perf_t := 0.0
 
 func _process(delta: float) -> void:
+	_check_orientation()
 	if state != "play" or not OS.has_feature("web"):
 		return
 	_perf_t += delta
@@ -607,3 +631,54 @@ func _process(delta: float) -> void:
 		print("[perf] fps=%d draw_calls=%d process_ms=%.1f physics_ms=%.1f" % [Engine.get_frames_per_second(),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
+
+
+# ---------------------------------------------------------------- phones
+
+var _rotate_overlay: Control
+
+
+## Portrait phones: the arena is landscape, so ask the player to turn the phone
+## (and pause a running fight) instead of showing a tiny strip of game.
+func _build_rotate_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	_rotate_overlay = ColorRect.new()
+	(_rotate_overlay as ColorRect).color = Color(0.1, 0.08, 0.15)
+	UI.full_rect(_rotate_overlay)
+	_rotate_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var center := CenterContainer.new()
+	UI.full_rect(center)
+	_rotate_overlay.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 24)
+	center.add_child(v)
+	v.add_child(UI.label("⟳", 120, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("請把手機橫過來", 56, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("（如果轉了沒反應，請關掉手機的「直向鎖定」）", 30, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER))
+	_rotate_overlay.visible = false
+	layer.add_child(_rotate_overlay)
+
+
+func is_portrait() -> bool:
+	var s := get_viewport().get_visible_rect().size
+	return s.y > s.x * 1.05
+
+
+func _check_orientation() -> void:
+	if _rotate_overlay == null:
+		return
+	var show := Settings.touch_active() and is_portrait()
+	if show != _rotate_overlay.visible:
+		_rotate_overlay.visible = show
+		if show and state == "play":
+			_pause()
+
+
+## Web on Android: full screen + landscape lock (iPhone Safari ignores both;
+## there the player rotates the phone or uses 「加入主畫面」).
+func _go_fullscreen() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("setTimeout(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(e){}}, 300);", true)

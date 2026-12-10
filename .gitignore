@@ -6,3 +6,4 @@
 /tests/results/*.png
 
 !/builds/.gdignore
+/tests/results/shots/

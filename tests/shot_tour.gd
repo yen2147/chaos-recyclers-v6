@@ -9,6 +9,7 @@ const Bot = preload("res://tests/bot_brain.gd")
 
 var out := "res://tests/results/shots"
 var tag := ""
+var show_brief := false   # --brief: also capture the how-to-play card
 
 
 func _ready() -> void:
@@ -18,14 +19,20 @@ func _ready() -> void:
 			tag = a.substr(6) + "_"
 		if a.begins_with("--touch"):
 			Settings.touch_ui = 1
+		if a == "--brief":
+			show_brief = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	var main = MainScene.instantiate()
-	main.skip_brief = true
+	main.skip_brief = not show_brief
 	add_child(main)
 	await _wait(1.0)
 	await _shot("00_menu")
 	for proto in ["A", "B", "C"]:
 		main.start_session(proto)
+		if show_brief:
+			await _wait(0.6)
+			await _shot("%s_0_brief" % proto)
+			main._close_brief()
 		var bot = Bot.new()
 		bot.session = main.session
 		add_child(bot)
@@ -46,6 +53,11 @@ func _ready() -> void:
 		main.session.player.take_hit({"damage": 999.0, "source": null, "kind": "melee"})
 		await _wait(2.2)
 		await _shot("%s_6_result" % proto)
+	if Settings.touch_active():
+		var w := get_window().size
+		get_window().size = Vector2i(w.y, w.x)
+		await _wait(0.8)
+		await _shot("portrait")
 	Settings.touch_ui = 0
 	get_tree().quit()
 

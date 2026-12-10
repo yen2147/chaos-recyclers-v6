@@ -69,6 +69,12 @@ func is_low_power() -> bool:
 	return OS.has_feature("web") or OS.has_feature("mobile")
 
 
+## Touch layouts use a smaller reference resolution so text and buttons come
+## out bigger on a phone screen (≈ 0.72 of the desktop scale factor).
+func apply_ui_scale(tree: SceneTree) -> void:
+	tree.root.content_scale_size = Vector2i(960, 540) if touch_active() else Vector2i(1280, 720)
+
+
 func _make_event(d: Dictionary) -> InputEvent:
 	match d.get("type", ""):
 		"key":
@@ -150,7 +156,17 @@ func touch_active() -> bool:
 		return true
 	if touch_ui == 2:
 		return false
-	return DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
+	return is_touch_device()
+
+
+## Phones/tablets: native mobile builds, and browsers on Android / iOS / iPadOS
+## (iPadOS Safari reports itself as macOS, but Macs have no touchscreen).
+func is_touch_device() -> bool:
+	if not DisplayServer.is_touchscreen_available():
+		return false
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		return true
+	return OS.has_feature("web_macos")
 
 
 func apply_volume() -> void:

@@ -472,7 +472,7 @@ func test_brief_card() -> void:
 	var ev := InputEventKey.new()
 	ev.keycode = KEY_SPACE
 	ev.pressed = true
-	main._unhandled_input(ev)
+	main._input(ev)
 	await frames(3)
 	check("any key closes it and starts play", main.state == "play" and not get_tree().paused, main.state)
 	main.start_session("A")
@@ -481,9 +481,17 @@ func test_brief_card() -> void:
 	main._pause()
 	main._show_brief(true)
 	await frames(2)
-	main._unhandled_input(ev)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(640, 360)
+	Input.parse_input_event(click)   # through the real viewport: the panel must not swallow it
+	await frames(3)
+	var tap := InputEventScreenTouch.new()
+	tap.pressed = false
+	Input.parse_input_event(tap)
 	await frames(2)
-	check("pause → 怎麼玩 → back to pause", main.state == "pause" and get_tree().paused, main.state)
+	check("pause → 怎麼玩 → click on the card → back to pause", main.state == "pause" and get_tree().paused, main.state)
 	main.queue_free()
 	get_tree().paused = false
 	await frames(2)
