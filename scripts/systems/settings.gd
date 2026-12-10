@@ -43,21 +43,30 @@ signal changed
 
 func _ready() -> void:
 	_setup_font()
+	if is_low_power():
+		fx_density = 1   # default 中 in browsers / on phones (still adjustable)
 	load_settings()
 	apply_bindings()
 	apply_volume()
 
 
-## Desktop/mobile: use the OS CJK font (PingFang / JhengHei / Noto CJK...).
-## Web has no system fonts: keep Godot's built-in font (Latin only) until an
-## OFL CJK font is bundled — see KNOWN_ISSUES.md.
+## Bundled Noto Sans TC (SIL OFL 1.1, assets/ui/NotoSansTC-OFL.txt) on every
+## platform, so Web shows Chinese too. It is a variable font whose default
+## instance is Thin, so pin the weight axis.
 func _setup_font() -> void:
-	if OS.has_feature("web"):
+	var base := load("res://assets/ui/NotoSansTC.ttf") as FontFile
+	if base == null:
 		return
-	var f: Font = load("res://assets/ui/ui_font.tres")
-	if f:
-		ThemeDB.get_default_theme().default_font = f
-		ThemeDB.fallback_font = f
+	var f := FontVariation.new()
+	f.base_font = base
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
+	ThemeDB.get_default_theme().default_font = f
+	ThemeDB.fallback_font = f
+
+
+## Lighter rendering where the GPU budget is small (browsers, phones).
+func is_low_power() -> bool:
+	return OS.has_feature("web") or OS.has_feature("mobile")
 
 
 func _make_event(d: Dictionary) -> InputEvent:

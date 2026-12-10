@@ -102,7 +102,9 @@ static func explosion(parent: Node, pos: Vector3, radius: float) -> void:
 	burst(parent, pos + Vector3(0, 0.4, 0), Color(1.0, 0.55, 0.15), int(26 * d) + 4, 9.0, 0.2, 0.5)
 	burst(parent, pos + Vector3(0, 0.3, 0), Color(0.25, 0.22, 0.25), int(14 * d) + 2, 5.0, 0.28, 0.6)
 	# (No lingering scorch decal: playtest screenshots showed it read as a hole/hazard.)
-	if d >= 0.65:
+	# Runtime lights force new shader variants (frame hitches) in the
+	# Compatibility renderer, so browsers/phones skip the flash light.
+	if d >= 0.65 and not Settings.is_low_power():
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.6, 0.25)
 		light.light_energy = 4.0

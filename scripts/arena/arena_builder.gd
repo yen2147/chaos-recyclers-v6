@@ -44,11 +44,17 @@ static func build(root: Node3D) -> Dictionary:
 	sun.shadow_enabled = false
 	root.add_child(sun)
 
-	_floor(root)
-	_walls(root)
+	# Static scenery goes under one node so it can be merged into a handful of
+	# draw calls (≈300 → ≈60; matters in browsers / on phones).
+	var scenery := Node3D.new()
+	scenery.name = "Scenery"
+	root.add_child(scenery)
+	_floor(scenery)
+	_walls(scenery)
 	for o in OBSTACLES:
-		_obstacle(root, o[0], o[1])
-	_decor(root)
+		_obstacle(scenery, o[0], o[1])
+	_decor(scenery)
+	Shapes.batch(scenery)
 
 	var hz: Node3D = HazardScript.new()
 	hz.position = Vector3(0, 0, 0)

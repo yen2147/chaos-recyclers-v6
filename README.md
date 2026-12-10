@@ -62,7 +62,7 @@ godot --path . -- --proto=B
 ## 5. 執行測試
 
 ```bash
-tools/run_tests.sh unit        # 自動化測試（約 30 秒，96 項檢查）
+tools/run_tests.sh unit        # 自動化測試（約 30 秒，100 項檢查）
 tools/run_tests.sh soak 6      # AI 輔助壓力測試：機器人每個原型玩 6 局（約 3–4 分鐘）
 tools/run_tests.sh all 6       # 兩者
 ```
@@ -111,7 +111,7 @@ CHAOS_RECYCLERS_V6/
 │   ├── interactables/ barrel（爆炸桶）、crate（可移動箱）
 │   ├── systems/     events、settings（含按鍵綁定）、game_input（統一輸入）、sfx、feel、mat、shapes
 │   └── ui/          hud、touch_controls、ui_kit
-├── assets/audio/sfx/   程式合成音效    assets/ui/ui_font.tres（系統字型設定）
+├── assets/audio/sfx/   程式合成音效    assets/ui/NotoSansTC.ttf（OFL 字型）
 ├── tests/           test_runner、bot_soak、bot_brain、shot_tour、results/
 ├── tools/           run_tests.sh、gen_sfx.py
 ├── docs/            PLAYTEST_FORM.md、ASSETS.md

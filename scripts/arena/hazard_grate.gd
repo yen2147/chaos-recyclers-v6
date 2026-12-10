@@ -27,7 +27,9 @@ var _bars: Array = []
 func _ready() -> void:
 	add_to_group("hazards")
 	t = OFF_T - 2.5  # first activation ~3.7 s in
-	add_child(Shapes.box(Vector3(size.x, 0.06, size.y), Mat.toon(Color(0.18, 0.2, 0.26), 0.0, false), Vector3(0, 0.03, 0)))
+	var frame := Node3D.new()
+	add_child(frame)
+	frame.add_child(Shapes.box(Vector3(size.x, 0.06, size.y), Mat.toon(Color(0.18, 0.2, 0.26), 0.0, false), Vector3(0, 0.03, 0)))
 	var stripe := Mat.toon(Color(1.0, 0.8, 0.1), 0.4, false)
 	var dark := Mat.toon(Color(0.1, 0.1, 0.1), 0.0, false)
 	var hx := size.x * 0.5
@@ -35,10 +37,11 @@ func _ready() -> void:
 	for i in 8:
 		var m: Material = stripe if i % 2 == 0 else dark
 		var seg := size.x / 8.0
-		add_child(Shapes.box(Vector3(seg, 0.08, 0.2), m, Vector3(-hx + seg * (i + 0.5), 0.04, -hz)))
-		add_child(Shapes.box(Vector3(seg, 0.08, 0.2), m, Vector3(-hx + seg * (i + 0.5), 0.04, hz)))
-		add_child(Shapes.box(Vector3(0.2, 0.08, seg), m, Vector3(-hx, 0.04, -hz + seg * (i + 0.5))))
-		add_child(Shapes.box(Vector3(0.2, 0.08, seg), m, Vector3(hx, 0.04, -hz + seg * (i + 0.5))))
+		frame.add_child(Shapes.box(Vector3(seg, 0.08, 0.2), m, Vector3(-hx + seg * (i + 0.5), 0.04, -hz)))
+		frame.add_child(Shapes.box(Vector3(seg, 0.08, 0.2), m, Vector3(-hx + seg * (i + 0.5), 0.04, hz)))
+		frame.add_child(Shapes.box(Vector3(0.2, 0.08, seg), m, Vector3(-hx, 0.04, -hz + seg * (i + 0.5))))
+		frame.add_child(Shapes.box(Vector3(0.2, 0.08, seg), m, Vector3(hx, 0.04, -hz + seg * (i + 0.5))))
+	Shapes.batch(frame)
 	var bar_m := Mat.toon(Color(0.35, 0.4, 0.5), 0.0, false)
 	for i in 5:
 		var b := Shapes.box(Vector3(0.08, 0.04, size.y - 0.4), bar_m, Vector3(-hx + 0.4 + i * (size.x - 0.8) / 4.0, 0.07, 0))

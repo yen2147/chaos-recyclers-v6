@@ -57,3 +57,45 @@ static func ring(r_in: float, r_out: float, mat: Material, pos := Vector3.ZERO) 
 	var m := mi(t, mat, pos)
 	m.scale = Vector3(1, 0.15, 1)
 	return m
+
+
+## Merges every static MeshInstance3D under `root` that shares a material into
+## one mesh (one draw call per material instead of one per box). Collision
+## bodies stay; only their visual children are replaced. Call once, after the
+## static scenery is built and before anything under `root` moves.
+static func batch(root: Node3D) -> int:
+	var groups := {}    # Material -> SurfaceTool
+	var merged: Array[MeshInstance3D] = []
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.mesh == null or m.material_override == null or not m.visible:
+			continue
+		var xf := _rel_xform(m, root)
+		var mat: Material = m.material_override
+		if not groups.has(mat):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[mat] = st
+		for s in m.mesh.get_surface_count():
+			groups[mat].append_from(m.mesh, s, xf)
+		merged.append(m)
+	for m in merged:
+		m.get_parent().remove_child(m)
+		m.free()
+	for mat in groups.keys():
+		var out := MeshInstance3D.new()
+		out.mesh = groups[mat].commit()
+		out.material_override = mat
+		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(out)
+	return merged.size()
+
+
+static func _rel_xform(n: Node3D, root: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != root:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf

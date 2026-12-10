@@ -9,5 +9,5 @@
 | 特效（粒子、預警、閃光） | `scripts/combat/fx.gd`、`telegraph.gd`（CPUParticles3D、程式網格） | 專案自有 | ✅ 臨時 |
 | 音效（26 個 .wav） | `tools/gen_sfx.py` 以正弦/方波/雜訊合成 | 專案自有 | ✅ 臨時 |
 | 圖示 `icon.svg` | 手寫 SVG | 專案自有 | ✅ 臨時 |
-| 字型 | 執行時使用作業系統字型（PingFang TC / 微軟正黑體 / Noto Sans CJK…），**不隨遊戲散布** | 各系統授權 | ✅ 臨時；Web 版需內嵌 OFL 字型 |
+| 字型 | Noto Sans TC 可變字型 v2.004（`assets/ui/NotoSansTC.ttf`，Adobe／Google），授權全文 `assets/ui/NotoSansTC-OFL.txt`；檔案取自本機既有的同一字型檔，未從網路下載 | SIL OFL 1.1（可隨遊戲散布） | — |
 | 引擎 | Godot 4.7.2（MIT） | MIT | — |

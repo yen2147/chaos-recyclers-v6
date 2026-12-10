@@ -32,7 +32,7 @@ func _ready() -> void:
 		"test_bomb_kick", "test_phantom_step_and_mark", "test_chain_barrels", "test_no_infinite_chain",
 		"test_hazard", "test_bomber_explodes", "test_ranged_projectile", "test_heavy_slam",
 		"test_heavy_staggered_by_throw", "test_wave_progression", "test_restart_reset",
-		"test_lose_flow", "test_win_flow", "test_touch_overlay",
+		"test_brief_card", "test_lose_flow", "test_win_flow", "test_touch_overlay",
 	]
 	for t in tests:
 		_current = t
@@ -430,6 +430,7 @@ func test_wave_progression() -> void:
 
 func test_restart_reset() -> void:
 	var main = MainScene.instantiate()
+	main.skip_brief = true
 	add_child(main)
 	await frames(2)
 	main.start_session("B")
@@ -461,8 +462,36 @@ func test_restart_reset() -> void:
 	await frames(2)
 
 
+func test_brief_card() -> void:
+	var main = MainScene.instantiate()
+	add_child(main)
+	await frames(2)
+	main.start_session("A")
+	await frames(3)
+	check("first run of a prototype shows how-to-play", main.state == "brief" and get_tree().paused, main.state)
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_SPACE
+	ev.pressed = true
+	main._unhandled_input(ev)
+	await frames(3)
+	check("any key closes it and starts play", main.state == "play" and not get_tree().paused, main.state)
+	main.start_session("A")
+	await frames(3)
+	check("restart of same prototype skips the card", main.state == "play", main.state)
+	main._pause()
+	main._show_brief(true)
+	await frames(2)
+	main._unhandled_input(ev)
+	await frames(2)
+	check("pause → 怎麼玩 → back to pause", main.state == "pause" and get_tree().paused, main.state)
+	main.queue_free()
+	get_tree().paused = false
+	await frames(2)
+
+
 func test_lose_flow() -> void:
 	var main = MainScene.instantiate()
+	main.skip_brief = true
 	add_child(main)
 	await frames(2)
 	main.start_session("A")
@@ -480,6 +509,7 @@ func test_lose_flow() -> void:
 
 func test_win_flow() -> void:
 	var main = MainScene.instantiate()
+	main.skip_brief = true
 	add_child(main)
 	await frames(2)
 	main.start_session("C")
@@ -505,6 +535,7 @@ func test_win_flow() -> void:
 func test_touch_overlay() -> void:
 	Settings.touch_ui = 1
 	var main = MainScene.instantiate()
+	main.skip_brief = true
 	add_child(main)
 	await frames(2)
 	main.start_session("B")

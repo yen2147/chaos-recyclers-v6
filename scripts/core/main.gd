@@ -25,8 +25,11 @@ var screen: Control = null
 var last_proto := "A"
 var tester_id := ""
 var last_log_path := ""
-var state := "menu"   # menu | play | pause | result | settings
+var state := "menu"   # menu | brief | play | pause | result | settings
 var _run_index := 0
+var _briefed := {}           # proto -> true once its how-to-play card was shown
+var _brief_from_pause := false
+var skip_brief := false      # tests / --proto launches go straight into play
 
 
 func _ready() -> void:
@@ -42,6 +45,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--proto="):
+			skip_brief = true
 			start_session(a.substr(8, 1))
 			return
 	show_menu()
@@ -88,6 +92,9 @@ func start_session(proto: String) -> void:
 		touch.session = session
 		ui_root.add_child(touch)
 	state = "play"
+	if not skip_brief and not _briefed.get(proto, false):
+		_briefed[proto] = true
+		_show_brief(false)
 
 
 func show_menu() -> void:
@@ -99,6 +106,15 @@ func show_menu() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if state == "brief":
+		var go: bool = (e is InputEventKey and e.pressed and not e.echo) \
+			or (e is InputEventMouseButton and e.pressed) \
+			or (e is InputEventScreenTouch and e.pressed) \
+			or (e is InputEventJoypadButton and e.pressed)
+		if go:
+			_close_brief()
+			get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("pause"):
 		if state == "play":
 			_pause()
@@ -226,7 +242,7 @@ func _build_menu() -> Control:
 	margin.add_child(v)
 	v.add_child(UI.label("CHAOS RECYCLERS", 56, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UI.label("亂鬥回收站 · V6 核心玩法驗證版（三原型比較）", 24, Color(0.85, 0.8, 0.95), HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UI.label("同一個戰場、同樣的四波敵人。選一個原型開始（鍵盤 1 / 2 / 3）。", 18, Color(0.7, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("同一個戰場、同樣的四波敵人。選一個原型開始" + ("。" if Settings.touch_active() else "（鍵盤 1 / 2 / 3）。"), 18, Color(0.7, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 18)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -249,8 +265,12 @@ func _build_menu() -> Control:
 	row.add_child(UI.button("設定", _open_settings, 20, 120))
 	if not OS.has_feature("web"):
 		row.add_child(UI.button("離開", func(): get_tree().quit(), 20, 120))
-	v.add_child(UI.label("通用操作：WASD 移動 · 滑鼠瞄準 · 左鍵 攻擊 · 空白鍵 閃避 · Esc 暫停 · R 立即重來", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
-	v.add_child(UI.label("每場結果會存成紀錄檔：%s" % ProjectSettings.globalize_path("user://playtest_logs"), 14, Color(0.55, 0.52, 0.65), HORIZONTAL_ALIGNMENT_CENTER, true))
+	if Settings.touch_active():
+		v.add_child(UI.label("點「開始」進入；開戰前會先說明怎麼玩。左下搖桿移動，右下按鈕攻擊／閃避／技能。", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
+	else:
+		v.add_child(UI.label("通用操作：WASD 移動 · 滑鼠瞄準 · 左鍵 攻擊 · 空白鍵 閃避 · Esc 暫停 · R 立即重來（開戰前會先說明怎麼玩）", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
+	if not OS.has_feature("web"):
+		v.add_child(UI.label("每場結果會存成紀錄檔：%s" % ProjectSettings.globalize_path("user://playtest_logs"), 14, Color(0.55, 0.52, 0.65), HORIZONTAL_ALIGNMENT_CENTER, true))
 	return root
 
 
@@ -285,6 +305,7 @@ func _build_pause() -> Control:
 	for id in ["A", "B", "C"]:
 		if id != last_proto:
 			v.add_child(UI.button("換成原型 %s %s" % [id, PROTO_INFO[id]["name"]], start_session.bind(id)))
+	v.add_child(UI.button("怎麼玩？", _show_brief.bind(true)))
 	v.add_child(UI.button("設定", _open_settings))
 	v.add_child(UI.button("回主選單", show_menu))
 	return arr[0]
@@ -501,3 +522,88 @@ func _set_volume(x: float) -> void:
 func _reset_binds() -> void:
 	Settings.reset_bindings()
 	_refresh_binds()
+
+
+# ---------------------------------------------------------------- how to play
+
+func _show_brief(from_pause: bool) -> void:
+	_clear_screen()
+	_brief_from_pause = from_pause
+	state = "brief"
+	get_tree().paused = true
+	GameInput.reset()
+	screen = _build_brief()
+	ui_root.add_child(screen)
+
+
+func _close_brief() -> void:
+	_clear_screen()
+	if _brief_from_pause:
+		_pause()
+		return
+	get_tree().paused = false
+	GameInput.reset()
+	state = "play"
+
+
+func _brief_rows(proto: String, touch: bool) -> Array:
+	var k := func(a: String) -> String: return Settings.binding_text(a)
+	var rows := [
+		["移動", "左下搖桿" if touch else "WASD／方向鍵"],
+		["攻擊", "「攻擊」按鈕（自動瞄準）" if touch else "%s（滑鼠瞄準，連按可連段）" % k.call("attack")],
+		["閃避", "「閃避」按鈕" if touch else k.call("dash") + "（閃避的瞬間不會受傷）"],
+	]
+	match proto:
+		"A":
+			rows.append(["抓取", ("「抓取」按鈕" if touch else k.call("ability1")) + "：抓起前方的敵人、油桶或箱子"])
+			rows.append(["投擲", ("再按「投擲」" if touch else k.call("attack")) + "：把抓著的東西丟出去，撞到敵人會造成傷害"])
+			rows.append(["砸地", ("「砸地」按鈕" if touch else k.call("ability2")) + "：把抓著的東西往腳邊砸，打一圈"])
+		"B":
+			rows.append(["丟炸彈", ("「炸彈」按鈕" if touch else k.call("ability1")) + "：往前丟一顆遙控炸彈（最多 3 顆）"])
+			rows.append(["引爆", ("「引爆」按鈕" if touch else k.call("ability2")) + "：所有炸彈一起爆炸"])
+			rows.append(["黏著彈", ("「黏著彈」按鈕" if touch else k.call("ability3")) + "：黏在敵人身上，1.5 秒後爆炸"])
+		"C":
+			rows.append(["幻影步", ("「幻影步」按鈕" if touch else k.call("ability1")) + "：往前瞬移，穿過的敵人會被標上印記"])
+			rows.append(["印記", "攻擊有印記的敵人 → 額外爆發傷害"])
+			rows.append(["完美閃避", "敵人快打到你的瞬間閃避 → 慢動作＋攻擊變強"])
+	return rows
+
+
+func _build_brief() -> Control:
+	var proto := last_proto
+	var touch := Settings.touch_active()
+	var info: Dictionary = PROTO_INFO[proto]
+	var col: Color = UI.PROTO_COLORS[proto]
+	var arr := _center_panel(Vector2(760, 0))
+	var v: VBoxContainer = arr[1]
+	v.add_child(UI.label("怎麼玩 — 原型 %s %s" % [proto, info["name"]], 32, col, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("目標：打倒 4 波敵人（共 28 隻）。HP 歸零或超過 4 分鐘就結束。", 19, Color(1, 0.92, 0.7), HORIZONTAL_ALIGNMENT_CENTER, true))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for r in _brief_rows(proto, touch):
+		grid.add_child(UI.label(r[0], 20, col.lightened(0.25)))
+		var d := UI.label(r[1], 19, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+		d.custom_minimum_size.x = 560
+		grid.add_child(d)
+	v.add_child(UI.label("小技巧：%s" % info["tag"] + ({"A": "，把自爆兵丟進敵人堆裡最划算。", "B": "，先把敵人引到炸彈旁再引爆，自己別站太近。", "C": "，穿過敵人留下印記，再回頭打。"}[proto]), 18, Color(0.85, 0.82, 0.95), HORIZONTAL_ALIGNMENT_CENTER, true))
+	v.add_child(UI.label("看到紅色圓圈／紅線＝敵人要攻擊了，快離開 · 地板閃黃＝電網快通電 · 油桶被打到會爆炸", 16, Color(1.0, 0.65, 0.55), HORIZONTAL_ALIGNMENT_CENTER, true))
+	v.add_child(UI.label("點一下畫面或按任意鍵開始" if not _brief_from_pause else "點一下畫面或按任意鍵返回", 22, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
+	return arr[0]
+
+
+# Browser builds print FPS to the JS console every 5 s while playing, so slow
+# machines can be diagnosed without a debugger (open DevTools → Console).
+var _perf_t := 0.0
+
+func _process(delta: float) -> void:
+	if state != "play" or not OS.has_feature("web"):
+		return
+	_perf_t += delta
+	if _perf_t >= 5.0:
+		_perf_t = 0.0
+		print("[perf] fps=%d draw_calls=%d process_ms=%.1f physics_ms=%.1f" % [Engine.get_frames_per_second(),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])

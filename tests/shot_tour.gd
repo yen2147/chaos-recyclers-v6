@@ -20,6 +20,7 @@ func _ready() -> void:
 			Settings.touch_ui = 1
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	var main = MainScene.instantiate()
+	main.skip_brief = true
 	add_child(main)
 	await _wait(1.0)
 	await _shot("00_menu")

@@ -1,5 +1,0 @@
-[gd_resource type="SystemFont" format=3]
-
-[resource]
-font_names = PackedStringArray("PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC", "Arial Unicode MS", "sans-serif")
-font_weight = 600

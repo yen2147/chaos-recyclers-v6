@@ -28,6 +28,7 @@ func _ready() -> void:
 	Events.explosion.connect(_on_expl)
 	await get_tree().process_frame
 	var main = MainScene.instantiate()
+	main.skip_brief = true
 	add_child(main)
 	await get_tree().physics_frame
 	var max_enemies := 0

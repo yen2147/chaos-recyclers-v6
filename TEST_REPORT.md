@@ -7,7 +7,7 @@
 
 ## A. 自動化測試（`tools/run_tests.sh unit`）
 
-**結果：96 項檢查全部通過，0 失敗**（Godot 4.7.2 headless，固定 60 fps，可重複執行，約 30 秒）。原始輸出：`tests/results/unit_test_output.txt`。
+**結果：100 項檢查全部通過，0 失敗**（0.6.1 起，含「怎麼玩」說明卡 4 項；0.6.0 為 96 項）（Godot 4.7.2 headless，固定 60 fps，可重複執行，約 30 秒）。原始輸出：`tests/results/unit_test_output.txt`。
 
 | 規格要求項目 | 對應測試 | 驗證內容 |
 |---|---|---|
