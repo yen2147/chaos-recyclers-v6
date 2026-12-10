@@ -40,13 +40,14 @@ static func make_theme() -> Theme:
 	return t
 
 
-static func label(text: String, size := 20, color := Color(0.95, 0.93, 1.0), align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+static func label(text: String, size := 20, color := Color(0.95, 0.93, 1.0), align := HORIZONTAL_ALIGNMENT_LEFT, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
@@ -63,7 +64,7 @@ static func button(text: String, cb: Callable, size := 20, min_w := 0) -> Button
 
 
 static func full_rect(c: Control) -> Control:
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
 
 

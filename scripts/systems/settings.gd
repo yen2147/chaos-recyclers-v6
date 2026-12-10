@@ -42,9 +42,22 @@ signal changed
 
 
 func _ready() -> void:
+	_setup_font()
 	load_settings()
 	apply_bindings()
 	apply_volume()
+
+
+## Desktop/mobile: use the OS CJK font (PingFang / JhengHei / Noto CJK...).
+## Web has no system fonts: keep Godot's built-in font (Latin only) until an
+## OFL CJK font is bundled — see KNOWN_ISSUES.md.
+func _setup_font() -> void:
+	if OS.has_feature("web"):
+		return
+	var f: Font = load("res://assets/ui/ui_font.tres")
+	if f:
+		ThemeDB.get_default_theme().default_font = f
+		ThemeDB.fallback_font = f
 
 
 func _make_event(d: Dictionary) -> InputEvent:

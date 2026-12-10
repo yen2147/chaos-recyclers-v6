@@ -47,38 +47,29 @@ func _ready() -> void:
 	_hp_bar.add_child(_hp_label)
 
 	_wave_label = UI.label("", 26, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER)
-	_wave_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_wave_label.position.y = 12
-	_wave_label.custom_minimum_size.x = 400
-	_wave_label.position.x -= 200
+	_wide(_wave_label, 0.0, 12, 46)
 	add_child(_wave_label)
 	_time_label = UI.label("", 18, Color(0.85, 0.85, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-	_time_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_time_label.position = Vector2(-200, 46)
-	_time_label.custom_minimum_size.x = 400
+	_wide(_time_label, 0.0, 46, 72)
 	add_child(_time_label)
 	_hazard_label = UI.label("", 18, Color(1.0, 0.85, 0.2), HORIZONTAL_ALIGNMENT_CENTER)
-	_hazard_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_hazard_label.position = Vector2(-200, 72)
-	_hazard_label.custom_minimum_size.x = 400
+	_wide(_hazard_label, 0.0, 74, 100)
 	add_child(_hazard_label)
 
 	_hint_label = UI.label("", 24, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
-	_hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint_label.custom_minimum_size.x = 900
-	_hint_label.position = Vector2(-450, -170)
+	_wide(_hint_label, 1.0, -170, -136)
 	add_child(_hint_label)
 
 	_combo_label = UI.label("", 44, Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_RIGHT)
-	_combo_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_combo_label.position = Vector2(-260, 100)
-	_combo_label.custom_minimum_size.x = 240
+	_combo_label.anchor_left = 1.0
+	_combo_label.anchor_right = 1.0
+	_combo_label.offset_left = -300
+	_combo_label.offset_right = -24
+	_combo_label.offset_top = 110
 	add_child(_combo_label)
 
 	_wave_banner = UI.label("", 64, Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_CENTER)
-	_wave_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_wave_banner.custom_minimum_size.x = 800
-	_wave_banner.position = Vector2(-400, -160)
+	_wide(_wave_banner, 0.3, 0, 80)
 	_wave_banner.modulate.a = 0
 	add_child(_wave_banner)
 
@@ -93,6 +84,18 @@ func _ready() -> void:
 	Events.wave_started.connect(_on_wave)
 	Events.callout.connect(_on_callout)
 	Events.hazard_state.connect(_on_hazard)
+
+
+func _wide(l: Control, anchor_y: float, top: float, bottom: float) -> void:
+	l.anchor_left = 0.0
+	l.anchor_right = 1.0
+	l.anchor_top = anchor_y
+	l.anchor_bottom = anchor_y
+	l.offset_left = 0
+	l.offset_right = 0
+	l.offset_top = top
+	l.offset_bottom = bottom
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _on_hint(t: String) -> void:
@@ -185,6 +188,7 @@ func _process(delta: float) -> void:
 		var ready: bool = float(s["ratio"]) >= 0.999
 		slot["panel"].modulate = Color(1, 1, 1, 1) if ready or s.get("active", false) else Color(0.6, 0.6, 0.65, 0.9)
 	_slots_box.position.x = size.x * 0.5 - _slots_box.size.x * 0.5
+	_slots_box.visible = not Settings.touch_active()   # touch buttons show cooldowns themselves
 	# callouts
 	var cam: Camera3D = session.camera
 	for c in _callouts.duplicate():

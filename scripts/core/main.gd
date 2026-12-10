@@ -249,8 +249,8 @@ func _build_menu() -> Control:
 	row.add_child(UI.button("設定", _open_settings, 20, 120))
 	if not OS.has_feature("web"):
 		row.add_child(UI.button("離開", func(): get_tree().quit(), 20, 120))
-	v.add_child(UI.label("通用操作：WASD 移動 · 滑鼠瞄準 · 左鍵 攻擊 · 空白鍵 閃避 · Esc 暫停 · R 立即重來", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UI.label("每場結果會存成紀錄檔：%s" % ProjectSettings.globalize_path("user://playtest_logs"), 14, Color(0.55, 0.52, 0.65), HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("通用操作：WASD 移動 · 滑鼠瞄準 · 左鍵 攻擊 · 空白鍵 閃避 · Esc 暫停 · R 立即重來", 18, Color(0.75, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true))
+	v.add_child(UI.label("每場結果會存成紀錄檔：%s" % ProjectSettings.globalize_path("user://playtest_logs"), 14, Color(0.55, 0.52, 0.65), HORIZONTAL_ALIGNMENT_CENTER, true))
 	return root
 
 
@@ -266,8 +266,8 @@ func _proto_card(id: String, idx: int) -> Control:
 	v.add_child(UI.label("原型 %s" % id, 18, col))
 	v.add_child(UI.label(info["name"], 34, Color.WHITE))
 	v.add_child(UI.label(info["en"], 16, col.lightened(0.2)))
-	v.add_child(UI.label("「%s」" % info["tag"], 20, Color(1, 0.92, 0.7)))
-	var c := UI.label(info["controls"], 16, Color(0.8, 0.78, 0.9))
+	v.add_child(UI.label("「%s」" % info["tag"], 20, Color(1, 0.92, 0.7), HORIZONTAL_ALIGNMENT_LEFT, true))
+	var c := UI.label(info["controls"], 16, Color(0.8, 0.78, 0.9), HORIZONTAL_ALIGNMENT_LEFT, true)
 	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(c)
 	var b := UI.button("開始  [%d]" % idx, start_session.bind(id), 22)
@@ -293,13 +293,13 @@ func _build_pause() -> Control:
 func _build_result(r: Dictionary) -> Control:
 	var arr := _center_panel(Vector2(760, 0))
 	var v: VBoxContainer = arr[1]
-	var titles := {"win": "勝利！三波全部清除", "lose": "倒下了", "timeout": "時間到"}
+	var titles := {"win": "勝利！全部波次清除", "lose": "倒下了", "timeout": "時間到"}
 	var colors := {"win": Color(0.5, 1.0, 0.55), "lose": Color(1.0, 0.45, 0.4), "timeout": Color(1.0, 0.85, 0.4)}
 	v.add_child(UI.label(titles.get(r["result"], ""), 40, colors.get(r["result"], Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UI.label("原型 %s · %s" % [r["proto"], r["proto_name"]], 22, UI.PROTO_COLORS[r["proto"]], HORIZONTAL_ALIGNMENT_CENTER))
 	if r["result"] == "lose":
 		v.add_child(UI.label("致命一擊：%s" % r.get("cause", "?"), 24, Color(1.0, 0.7, 0.6), HORIZONTAL_ALIGNMENT_CENTER))
-		v.add_child(UI.label(_death_tip(String(r.get("cause", ""))), 17, Color(0.85, 0.8, 0.9), HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UI.label(_death_tip(String(r.get("cause", ""))), 17, Color(0.85, 0.8, 0.9), HORIZONTAL_ALIGNMENT_CENTER, true))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 24)

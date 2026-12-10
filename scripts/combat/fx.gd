@@ -60,6 +60,7 @@ static func popup(parent: Node, pos: Vector3, text: String, color := Color.WHITE
 	tw.set_parallel(true)
 	tw.tween_property(l, "position", pos + Vector3(0, rise, 0), life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, life * 0.4).set_delay(life * 0.6)
+	tw.tween_property(l, "outline_modulate:a", 0.0, life * 0.4).set_delay(life * 0.6)
 	tw.chain().tween_callback(l.queue_free)
 
 
@@ -100,13 +101,7 @@ static func explosion(parent: Node, pos: Vector3, radius: float) -> void:
 	ring_pulse(parent, pos, radius, Color(1.0, 0.85, 0.3), 0.32)
 	burst(parent, pos + Vector3(0, 0.4, 0), Color(1.0, 0.55, 0.15), int(26 * d) + 4, 9.0, 0.2, 0.5)
 	burst(parent, pos + Vector3(0, 0.3, 0), Color(0.25, 0.22, 0.25), int(14 * d) + 2, 5.0, 0.28, 0.6)
-	# Scorch mark (fades, purely cosmetic).
-	var sm := Mat.flat(Color(0.05, 0.03, 0.03, 0.45), true)
-	var sc := Shapes.disc(radius * 0.7, sm, Vector3(pos.x, 0.015, pos.z))
-	parent.add_child(sc)
-	var tw2 := sc.create_tween()
-	tw2.tween_property(sm, "albedo_color:a", 0.0, 2.5).set_delay(0.5)
-	tw2.tween_callback(sc.queue_free)
+	# (No lingering scorch decal: playtest screenshots showed it read as a hole/hazard.)
 	if d >= 0.65:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.6, 0.25)

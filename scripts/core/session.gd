@@ -28,6 +28,7 @@ const WAVES := [
 	["chaser", "chaser", "chaser", "bomber"],
 	["chaser", "ranged", "chaser", "ranged", "bomber", "chaser"],
 	["heavy", "chaser", "ranged", "bomber", "chaser", "ranged", "bomber", "chaser"],
+	["heavy", "chaser", "bomber", "ranged", "chaser", "heavy", "bomber", "ranged", "chaser", "bomber"],
 ]
 const TIME_CAP := 240.0
 const FIRST_WAVE_DELAY := 2.5

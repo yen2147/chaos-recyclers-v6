@@ -24,7 +24,7 @@ func _ready() -> void:
 
 
 func UI_full() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _exit_tree() -> void:
@@ -37,19 +37,22 @@ func _layout() -> void:
 	var u := minf(vr.x, vr.y)
 	var big := u * 0.13
 	var small := u * 0.085
-	var base := Vector2(vr.x - big * 1.6, vr.y - big * 1.5)
+	var base := Vector2(vr.x - big * 1.35, vr.y - big * 1.4)
 	buttons = [{"action": "attack", "label": "攻擊", "center": base, "radius": big}]
 	var labels := {"dash": "閃避"}
 	if session != null and session.player != null:
 		for s in session.player.ability_status():
 			labels[s["action"]] = s["label"]
-	var ring := [Vector2(-1.55, 0.35), Vector2(-1.25, -0.95), Vector2(-0.05, -1.55), Vector2(1.0, -1.25)]
+	# ability buttons on an arc left/above the attack button (all inside the screen)
+	var ring := []
+	for deg in [195.0, 155.0, 117.0, 80.0]:
+		ring.append(Vector2(cos(deg_to_rad(deg)), -sin(deg_to_rad(deg))) * 2.3)
 	var acts := ["dash", "ability1", "ability2", "ability3"]
 	var i := 0
 	for a in acts:
 		if not labels.has(a):
 			continue
-		buttons.append({"action": a, "label": labels[a], "center": base + ring[i] * big * 1.25, "radius": small})
+		buttons.append({"action": a, "label": labels[a], "center": base + ring[i] * big, "radius": small})
 		i += 1
 	queue_redraw()
 
@@ -109,7 +112,7 @@ func _process(_d: float) -> void:
 		for s in st:
 			for b in buttons:
 				if b["action"] == s["action"]:
-					b["label"] = s["label"]
+					b["label"] = s["label"] + ("×%d" % int(s["charges"]) if s.get("id", "") == "bomb" else "")
 					b["ratio"] = s["ratio"]
 		queue_redraw()
 
@@ -133,6 +136,8 @@ func _draw() -> void:
 			col = Color(0.5, 0.5, 0.55, 0.18)
 		draw_circle(b["center"], b["radius"], col)
 		draw_arc(b["center"], b["radius"], 0, TAU, 48, Color(1, 1, 1, 0.6), 3)
+		if not ready:
+			draw_arc(b["center"], b["radius"] - 4, -PI / 2, -PI / 2 + TAU * float(b.get("ratio", 1.0)), 48, Color(1.0, 0.8, 0.3, 0.9), 6)
 		var fs := int(b["radius"] * (0.42 if b["action"] == "attack" else 0.5))
 		var tw := font.get_string_size(b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(font, b["center"] + Vector2(-tw * 0.5, fs * 0.35), b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95))

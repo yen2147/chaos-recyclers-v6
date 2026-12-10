@@ -484,7 +484,7 @@ func test_win_flow() -> void:
 	await frames(2)
 	main.start_session("C")
 	var guard := 0
-	while main.state != "result" and guard < 3600:
+	while main.state != "result" and guard < 6000:
 		guard += 1
 		await frames(1)
 		if main.session != null and is_instance_valid(main.session):
@@ -492,9 +492,12 @@ func test_win_flow() -> void:
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if not e.dead and e.state != e.S.SPAWN:
 					e.take_hit({"damage": 999.0, "source": main.session.player, "kind": "melee"})
-	check("clearing all 3 waves → result screen", main.state == "result", "frames=%d state=%s" % [guard, main.state])
+	check("clearing all waves → result screen", main.state == "result", "frames=%d state=%s" % [guard, main.state])
 	check("result kind = win", main.session.result.get("result") == "win", str(main.session.result.get("result")))
-	check("18 enemies in the fixed encounter", main.session.result.get("kills", 0) >= 18, str(main.session.result.get("kills")))
+	var total := 0
+	for w in SessionScript.WAVES:
+		total += w.size()
+	check("every enemy of the fixed encounter is killed (%d)" % total, main.session.result.get("kills", 0) >= total, str(main.session.result.get("kills")))
 	main.queue_free()
 	await frames(2)
 
