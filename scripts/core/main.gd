@@ -430,6 +430,7 @@ func _build_settings() -> Control:
 	var arr := _center_panel(Vector2(720, 0))
 	var v: VBoxContainer = arr[1]
 	v.add_child(UI.label("設定", 36, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(_opt_row("畫質（卡頓就調低）", ["低", "中", "高"], Settings.quality, _set_quality))
 	v.add_child(_opt_row("特效密度", ["低", "中", "高"], Settings.fx_density, func(i): Settings.fx_density = i))
 	v.add_child(_slider_row("鏡頭震動", Settings.shake, func(x): Settings.shake = x))
 	v.add_child(_slider_row("音量", Settings.volume, _set_volume))
@@ -535,6 +536,11 @@ func _result_go(action: String, proto: String) -> void:
 		show_menu()
 	else:
 		start_session(proto)
+
+
+func _set_quality(i: int) -> void:
+	Settings.quality = i
+	Settings.apply_quality()
 
 
 func _set_volume(x: float) -> void:

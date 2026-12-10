@@ -5,6 +5,7 @@ extends Node
 const PATH := "user://settings.cfg"
 
 var fx_density := 2          # 0 低 / 1 中 / 2 高
+var quality := 2             # 畫質 0 低 / 1 中 / 2 高 (3D render resolution + MSAA)
 var shake := 1.0             # 0..1
 var hitstop := true
 var damage_numbers := true
@@ -45,7 +46,10 @@ func _ready() -> void:
 	_setup_font()
 	if is_low_power():
 		fx_density = 1   # default 中 in browsers / on phones (still adjustable)
+		quality = 1
 	load_settings()
+	get_tree().root.size_changed.connect(apply_quality)
+	apply_quality.call_deferred()
 	apply_bindings()
 	apply_volume()
 
@@ -67,6 +71,20 @@ func _setup_font() -> void:
 ## Lighter rendering where the GPU budget is small (browsers, phones).
 func is_low_power() -> bool:
 	return OS.has_feature("web") or OS.has_feature("mobile")
+
+
+## 畫質: the 3D scene renders at the screen's real pixel count (High, +2x MSAA)
+## or capped to ~1080 / ~600 pixels tall (Medium / Low) and scaled up; the UI is
+## always drawn at full resolution, so text stays sharp at every level.
+const QUALITY_HEIGHT := [600.0, 1080.0, 100000.0]
+
+func apply_quality() -> void:
+	var vp := get_tree().root
+	var h := float(maxi(vp.size.y, 1))
+	var level := clampi(quality, 0, 2)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = clampf(QUALITY_HEIGHT[level] / h, 0.35, 1.0)
+	vp.msaa_3d = Viewport.MSAA_2X if level == 2 else Viewport.MSAA_DISABLED
 
 
 ## Touch layouts use a smaller reference resolution so text and buttons come
@@ -179,6 +197,7 @@ func save_settings() -> void:
 		return
 	var cf := ConfigFile.new()
 	cf.set_value("fx", "density", fx_density)
+	cf.set_value("fx", "quality", quality)
 	cf.set_value("fx", "shake", shake)
 	cf.set_value("fx", "hitstop", hitstop)
 	cf.set_value("fx", "damage_numbers", damage_numbers)
@@ -193,6 +212,7 @@ func load_settings() -> void:
 	if cf.load(PATH) != OK:
 		return
 	fx_density = int(cf.get_value("fx", "density", fx_density))
+	quality = int(cf.get_value("fx", "quality", quality))
 	shake = float(cf.get_value("fx", "shake", shake))
 	hitstop = bool(cf.get_value("fx", "hitstop", hitstop))
 	damage_numbers = bool(cf.get_value("fx", "damage_numbers", damage_numbers))

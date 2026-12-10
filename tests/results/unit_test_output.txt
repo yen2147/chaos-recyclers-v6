@@ -10,16 +10,16 @@ PASS  test_all_protos_spawn :: C player spawned
 PASS  test_all_protos_spawn :: C has dash + core ability
 PASS  test_all_protos_spawn :: C hp baseline 100
 PASS  test_all_protos_spawn :: C move speed baseline 6.5
-  (test_all_protos_spawn: 13 ms)
+  (test_all_protos_spawn: 14 ms)
 PASS  test_player_moves :: moves screen-right in world space
 PASS  test_player_moves :: stays on ground plane
   (test_player_moves: 3 ms)
 PASS  test_dash :: dash grants i-frames
 PASS  test_dash :: dash moves player
-  (test_dash: 3 ms)
+  (test_dash: 4 ms)
 PASS  test_melee_hits :: melee damages enemy
 PASS  test_melee_hits :: enemy knocked back / stunned
-  (test_melee_hits: 5 ms)
+  (test_melee_hits: 6 ms)
 PASS  test_enemy_damages_player :: chaser lunge hurts player
 PASS  test_enemy_damages_player :: death cause recorded
   (test_enemy_damages_player: 5 ms)
@@ -36,7 +36,7 @@ PASS  test_grab_throw :: held enemy is lifted
 PASS  test_grab_throw :: attack while holding throws
 PASS  test_grab_throw :: thrown enemy damages the enemy it hits
 PASS  test_grab_throw :: thrown enemy also takes impact damage
-  (test_grab_throw: 4 ms)
+  (test_grab_throw: 5 ms)
 PASS  test_grab_heavy_fails :: heavy cannot be grabbed
 PASS  test_grab_heavy_fails :: clear 'too heavy' failure reason
   (test_grab_heavy_fails: 3 ms)
@@ -46,7 +46,7 @@ PASS  test_grab_nothing :: no lockout: player can move right after a failed grab
 PASS  test_slam_barrel :: barrel grabbed
 PASS  test_slam_barrel :: slamming a barrel explodes it
 PASS  test_slam_barrel :: explosion damages nearby enemy
-  (test_slam_barrel: 3 ms)
+  (test_slam_barrel: 4 ms)
 PASS  test_bomb_place_detonate :: bomb placed
 PASS  test_bomb_place_detonate :: bomb armed after landing
 PASS  test_bomb_place_detonate :: charge consumed
@@ -54,7 +54,7 @@ PASS  test_bomb_place_detonate :: detonation explodes
 PASS  test_bomb_place_detonate :: enemy in radius damaged
 PASS  test_bomb_place_detonate :: bomb list cleared
 PASS  test_bomb_place_detonate :: charge recharges
-  (test_bomb_place_detonate: 5 ms)
+  (test_bomb_place_detonate: 6 ms)
 PASS  test_bomb_self_damage :: own bomb hurts player (reduced)
 PASS  test_bomb_self_damage :: cause = own explosion
   (test_bomb_self_damage: 3 ms)
@@ -63,7 +63,7 @@ PASS  test_sticky_bomb :: sticky bomb explodes on its own fuse
 PASS  test_sticky_bomb :: stuck enemy damaged
   (test_sticky_bomb: 6 ms)
 PASS  test_bomb_kick :: melee kicks own bomb
-  (test_bomb_kick: 3 ms)
+  (test_bomb_kick: 4 ms)
 PASS  test_phantom_step_and_mark :: phantom step travels ~6 m in aim direction
 PASS  test_phantom_step_and_mark :: passes through and damages enemy
 PASS  test_phantom_step_and_mark :: enemy gets marked
@@ -72,7 +72,7 @@ PASS  test_phantom_step_and_mark :: mark bonus damage applied
   (test_phantom_step_and_mark: 5 ms)
 PASS  test_chain_barrels :: all 5 barrels chain-explode
 PASS  test_chain_barrels :: chain depth reaches 4
-  (test_chain_barrels: 5 ms)
+  (test_chain_barrels: 4 ms)
 PASS  test_no_infinite_chain :: each explodable explodes exactly once
 PASS  test_no_infinite_chain :: chain terminates (no further explosions)
   (test_no_infinite_chain: 9 ms)
@@ -85,11 +85,11 @@ PASS  test_bomber_explodes :: bomber blast hurts player
   (test_bomber_explodes: 5 ms)
 PASS  test_ranged_projectile :: ranged enemy projectile hits player
 PASS  test_ranged_projectile :: cause = 噴射兵
-  (test_ranged_projectile: 7 ms)
+  (test_ranged_projectile: 8 ms)
 PASS  test_heavy_slam :: heavy slam hurts player
 PASS  test_heavy_slam :: heavy slam friendly-fires other enemies
 PASS  test_heavy_slam :: heavy resists knockback (poise)
-  (test_heavy_slam: 6 ms)
+  (test_heavy_slam: 5 ms)
 PASS  test_heavy_staggered_by_throw :: thrown enemy staggers the heavy
   (test_heavy_staggered_by_throw: 4 ms)
 PASS  test_wave_progression :: wave 1 started
@@ -107,12 +107,12 @@ PASS  test_restart_reset :: time scale reset
 PASS  test_restart_reset :: not paused
 PASS  test_restart_reset :: exactly one player
 PASS  test_restart_reset :: menu: no actors remain
-  (test_restart_reset: 33 ms)
+  (test_restart_reset: 35 ms)
 PASS  test_brief_card :: first run of a prototype shows how-to-play
 PASS  test_brief_card :: any key closes it and starts play
 PASS  test_brief_card :: restart of same prototype skips the card
 PASS  test_brief_card :: pause → 怎麼玩 → click on the card → back to pause
-  (test_brief_card: 20 ms)
+  (test_brief_card: 23 ms)
 PASS  test_lose_flow :: lose → result screen
 PASS  test_lose_flow :: result kind = lose
 PASS  test_lose_flow :: instant retry works after loss
@@ -120,12 +120,12 @@ PASS  test_lose_flow :: instant retry works after loss
 PASS  test_win_flow :: clearing all waves → result screen
 PASS  test_win_flow :: result kind = win
 PASS  test_win_flow :: every enemy of the fixed encounter is killed (28)
-  (test_win_flow: 108 ms)
+  (test_win_flow: 114 ms)
 PASS  test_touch_overlay :: touch overlay created when enabled
 PASS  test_touch_overlay :: B shows attack + dash + 3 abilities
 PASS  test_touch_overlay :: touching ATTACK feeds the same input buffer
 PASS  test_touch_overlay :: mouse gameplay disabled under touch overlay
 PASS  test_touch_overlay :: mouse gameplay restored
-  (test_touch_overlay: 8 ms)
+  (test_touch_overlay: 9 ms)
 
 RESULT: 100 passed, 0 failed
