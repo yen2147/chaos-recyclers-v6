@@ -3,7 +3,7 @@
 ## Phase 0 — 環境檢查與專案建立（2026-12-10）
 - 工作目錄：本次對話建立的空白資料夾（無既有專案、無 Git）。
 - 本機 Godot：`/Applications/Godot.app`，**4.7.2.stable.official**，已安裝全部匯出模板（macOS / Windows / Linux / Web / Android / iOS）。未升級引擎。
-- 其他遊戲專案：`~/Documents/Ringshot`（另一個 Godot 專案）→ **未讀取、未修改**。
+- 本機其他遊戲專案 → **未讀取、未修改**。
 - 無可重用素材 → 全部程式產生（見 docs/ASSETS.md）。
 - 建立獨立目錄 `CHAOS_RECYCLERS_V6/` 與 Git 儲存庫；渲染器選 Compatibility（PC/手機/Web 通用）。
 - 問題：macOS 沒有 `timeout` 指令，早期的 `timeout godot ...` 檢查其實沒有執行 → 改寫 `tools/run_tests.sh`（背景看門狗）。
